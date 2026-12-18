@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DSA Streak</string>
+    <string name="widget_desc">Track your daily DSA streak and jump to LeetCode.</string>
+    <string name="how_to">Long-press your home screen, tap Widgets, find DSA Streak and drop the 2x2 widget where you want it. Tap MARK DONE once a day. Tap it again the same day to undo.</string>
+    <string name="flame">🔥</string>
+</resources>
