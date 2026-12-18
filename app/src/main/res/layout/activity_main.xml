@@ -1,56 +1,155 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:background="#0D1117"
-    android:padding="24dp">
+    android:fillViewport="true">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="DSA Streak"
-        android:textSize="26sp"
-        android:textStyle="bold"
-        android:textColor="#E6EDF3" />
-
-    <TextView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:layout_marginBottom="24dp"
-        android:text="@string/how_to"
-        android:textSize="13sp"
-        android:lineSpacingExtra="4dp"
-        android:textColor="#8B949E" />
+        android:orientation="vertical"
+        android:padding="20dp">
 
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="Current streak" android:textSize="12sp" android:textColor="#8B949E" />
-    <TextView android:id="@+id/stat_current" android:layout_width="wrap_content"
-        android:layout_height="wrap_content" android:text="0" android:textSize="32sp"
-        android:textStyle="bold" android:textColor="#FF8A3D" android:layout_marginBottom="16dp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="18dp">
 
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="Longest streak" android:textSize="12sp" android:textColor="#8B949E" />
-    <TextView android:id="@+id/stat_best" android:layout_width="wrap_content"
-        android:layout_height="wrap_content" android:text="0" android:textSize="22sp"
-        android:textStyle="bold" android:textColor="#E6EDF3" android:layout_marginBottom="16dp" />
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/app_name"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                android:textColor="#E6EDF3" />
 
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="Total days solved" android:textSize="12sp" android:textColor="#8B949E" />
-    <TextView android:id="@+id/stat_total" android:layout_width="wrap_content"
-        android:layout_height="wrap_content" android:text="0" android:textSize="22sp"
-        android:textStyle="bold" android:textColor="#E6EDF3" android:layout_marginBottom="16dp" />
+            <TextView
+                android:id="@+id/stat_current"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0"
+                android:textSize="26sp"
+                android:textStyle="bold"
+                android:textColor="#FF8A3D" />
 
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="Today" android:textSize="12sp" android:textColor="#8B949E" />
-    <TextView android:id="@+id/stat_today" android:layout_width="wrap_content"
-        android:layout_height="wrap_content" android:text="Not yet" android:textSize="22sp"
-        android:textStyle="bold" android:textColor="#3FB950" android:layout_marginBottom="28dp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/day_streak_inline"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:layout_marginStart="6dp"
+                android:textColor="#8B949E" />
+        </LinearLayout>
 
-    <Button
-        android:id="@+id/reset_btn"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Reset everything" />
-</LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="10dp">
+
+            <TextView
+                android:id="@+id/prev_month"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:gravity="center"
+                android:text="\u2039"
+                android:textSize="22sp"
+                android:textColor="#8B949E"
+                android:background="@drawable/cal_empty" />
+
+            <TextView
+                android:id="@+id/month_label"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text=""
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:textColor="#E6EDF3" />
+
+            <TextView
+                android:id="@+id/next_month"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:gravity="center"
+                android:text="\u203a"
+                android:textSize="22sp"
+                android:textColor="#8B949E"
+                android:background="@drawable/cal_empty" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/weekday_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="4dp" />
+
+        <LinearLayout
+            android:id="@+id/calendar_grid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="@string/how_to"
+            android:textSize="12sp"
+            android:lineSpacingExtra="3dp"
+            android:textColor="#6E7681" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="20dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView android:id="@+id/stat_best" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:text="0" android:textSize="20sp"
+                    android:textStyle="bold" android:textColor="#E6EDF3" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="@string/longest" android:textSize="11sp" android:textColor="#8B949E" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView android:id="@+id/stat_total" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:text="0" android:textSize="20sp"
+                    android:textStyle="bold" android:textColor="#E6EDF3" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="@string/total_days" android:textSize="11sp" android:textColor="#8B949E" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/reset_btn"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="26dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:text="@string/reset"
+            android:textSize="12sp"
+            android:textColor="#8B949E"
+            android:background="@drawable/bg_tick_todo" />
+    </LinearLayout>
+</ScrollView>

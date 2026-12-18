@@ -4,79 +4,128 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
-/** All streak state lives here. Stored locally in SharedPreferences, nothing leaves the phone. */
+/**
+ * Every completed day is remembered, not just the latest one, so the calendar can draw
+ * history and the streak can be recomputed from scratch. Stored on-device only.
+ */
 public final class Streak {
 
     private static final String PREFS = "dsa_streak";
-    private static final String K_LAST = "last_done_day";   // epoch day of the last completed day
-    private static final String K_STREAK = "streak";
-    private static final String K_BEST = "best";
-    private static final String K_TOTAL = "total";
+    private static final String K_DAYS = "done_days";
+
+    // Keys from the first version, read once and then left alone.
+    private static final String K_OLD_LAST = "last_done_day";
+    private static final String K_OLD_STREAK = "streak";
+    private static final String K_MIGRATED = "migrated_v2";
 
     private Streak() {}
 
     private static SharedPreferences prefs(Context c) {
-        return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        migrateIfNeeded(p);
+        return p;
     }
 
-    private static long today() {
-        return LocalDate.now().toEpochDay();
+    /** Carries a streak saved by the first version into the new day-by-day store. */
+    private static void migrateIfNeeded(SharedPreferences p) {
+        if (p.getBoolean(K_MIGRATED, false)) return;
+        Set<String> days = new HashSet<>();
+        long last = p.getLong(K_OLD_LAST, -1L);
+        int streak = p.getInt(K_OLD_STREAK, 0);
+        for (int i = 0; i < streak && (last - i) >= 0; i++) {
+            days.add(Long.toString(last - i));
+        }
+        p.edit().putStringSet(K_DAYS, days).putBoolean(K_MIGRATED, true).apply();
+    }
+
+    /** Always returns a private copy - the set handed out by SharedPreferences must not be edited. */
+    private static Set<String> rawDays(Context c) {
+        Set<String> stored = prefs(c).getStringSet(K_DAYS, null);
+        return stored == null ? new HashSet<String>() : new HashSet<>(stored);
+    }
+
+    public static boolean isDone(Context c, LocalDate day) {
+        return rawDays(c).contains(Long.toString(day.toEpochDay()));
     }
 
     public static boolean isDoneToday(Context c) {
-        return prefs(c).getLong(K_LAST, -1L) == today();
+        return isDone(c, LocalDate.now());
+    }
+
+    /** Marks a day done, or clears it if it already was. Future days are ignored. */
+    public static void toggle(Context c, LocalDate day) {
+        if (day.isAfter(LocalDate.now())) return;
+        Set<String> days = rawDays(c);
+        String key = Long.toString(day.toEpochDay());
+        if (!days.remove(key)) {
+            days.add(key);
+        }
+        prefs(c).edit().putStringSet(K_DAYS, days).apply();
+    }
+
+    public static void toggleToday(Context c) {
+        toggle(c, LocalDate.now());
     }
 
     /**
-     * The streak as it should be shown right now. If the last tick was before yesterday the
-     * streak is broken, so we display 0 without touching what is stored.
+     * Consecutive days ending today, or ending yesterday if today isn't ticked yet - so the
+     * streak doesn't appear broken just because the day isn't over.
      */
     public static int currentStreak(Context c) {
-        SharedPreferences p = prefs(c);
-        long last = p.getLong(K_LAST, -1L);
-        long t = today();
-        if (last == t || last == t - 1) {
-            return p.getInt(K_STREAK, 0);
+        Set<String> days = rawDays(c);
+        long today = LocalDate.now().toEpochDay();
+        long end;
+        if (days.contains(Long.toString(today))) {
+            end = today;
+        } else if (days.contains(Long.toString(today - 1))) {
+            end = today - 1;
+        } else {
+            return 0;
         }
-        return 0;
+        int n = 0;
+        while (days.contains(Long.toString(end - n))) {
+            n++;
+        }
+        return n;
     }
 
+    /** Longest run ever, recomputed from the history so undoing a day corrects it. */
     public static int best(Context c) {
-        return prefs(c).getInt(K_BEST, 0);
+        List<Long> all = sortedDays(c);
+        int best = 0, run = 0;
+        Long previous = null;
+        for (Long d : all) {
+            run = (previous != null && d == previous + 1) ? run + 1 : 1;
+            if (run > best) best = run;
+            previous = d;
+        }
+        return best;
     }
 
     public static int total(Context c) {
-        return prefs(c).getInt(K_TOTAL, 0);
+        return rawDays(c).size();
     }
 
-    /** Tap once to mark today done; tap again the same day to undo it. */
-    public static void toggleToday(Context c) {
-        SharedPreferences p = prefs(c);
-        SharedPreferences.Editor e = p.edit();
-        long t = today();
-        long last = p.getLong(K_LAST, -1L);
-
-        if (last == t) {
-            // Undo today's tick.
-            int s = Math.max(0, p.getInt(K_STREAK, 0) - 1);
-            e.putInt(K_STREAK, s);
-            e.putLong(K_LAST, s > 0 ? t - 1 : -1L);
-            e.putInt(K_TOTAL, Math.max(0, p.getInt(K_TOTAL, 0) - 1));
-        } else {
-            // Continue the streak if yesterday was done, otherwise start a fresh one.
-            int s = (last == t - 1) ? p.getInt(K_STREAK, 0) + 1 : 1;
-            e.putInt(K_STREAK, s);
-            e.putLong(K_LAST, t);
-            e.putInt(K_TOTAL, p.getInt(K_TOTAL, 0) + 1);
-            if (s > p.getInt(K_BEST, 0)) {
-                e.putInt(K_BEST, s);
+    private static List<Long> sortedDays(Context c) {
+        List<Long> all = new ArrayList<>();
+        for (String s : rawDays(c)) {
+            try {
+                all.add(Long.parseLong(s));
+            } catch (NumberFormatException ignored) {
+                // A corrupted entry shouldn't take the whole calendar down.
             }
         }
-        e.apply();
+        Collections.sort(all);
+        return all;
     }
 
     public static void resetAll(Context c) {
-        prefs(c).edit().clear().apply();
+        prefs(c).edit().clear().putBoolean(K_MIGRATED, true).apply();
     }
 }

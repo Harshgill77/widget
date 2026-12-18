@@ -9,16 +9,23 @@ import android.content.Intent;
 import android.net.Uri;
 import android.widget.RemoteViews;
 
+import java.time.LocalDate;
+
 public class StreakWidget extends AppWidgetProvider {
 
     public static final String ACTION_TICK = "com.harsh.dsastreak.ACTION_TICK";
 
     /**
      * Where the LeetCode button goes. If the LeetCode app is installed and has verified this
-     * domain, Android opens the app; otherwise it opens in the browser. Change the path here
-     * if you'd rather land on, say, the daily question or your own list.
+     * domain, Android opens the app; otherwise it opens in the browser.
      */
     private static final String LEETCODE_URL = "https://leetcode.com/problemset/";
+
+    /** Oldest day on the left, today on the far right. */
+    private static final int[] DOT_IDS = {
+            R.id.dot_0, R.id.dot_1, R.id.dot_2, R.id.dot_3, R.id.dot_4, R.id.dot_5, R.id.dot_6,
+            R.id.dot_7, R.id.dot_8, R.id.dot_9, R.id.dot_10, R.id.dot_11, R.id.dot_12, R.id.dot_13
+    };
 
     @Override
     public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
@@ -38,7 +45,7 @@ public class StreakWidget extends AppWidgetProvider {
                 || Intent.ACTION_TIME_CHANGED.equals(action)
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(action)
                 || Intent.ACTION_BOOT_COMPLETED.equals(action)) {
-            // Midnight rollover, clock change or reboot: redraw so the tick resets.
+            // Midnight rollover, clock change or reboot: redraw so the dots shift along.
             updateAll(ctx);
         }
     }
@@ -55,18 +62,30 @@ public class StreakWidget extends AppWidgetProvider {
         RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_2x2);
 
         int streak = Streak.currentStreak(ctx);
-        boolean done = Streak.isDoneToday(ctx);
+        boolean doneToday = Streak.isDoneToday(ctx);
 
         v.setTextViewText(R.id.streak_count, String.valueOf(streak));
-        v.setTextViewText(R.id.streak_label, streak == 1 ? "DAY STREAK" : "DAY STREAK");
+        v.setTextColor(R.id.streak_count, doneToday ? 0xFFFF8A3D : 0xFF8B949E);
 
-        v.setTextViewText(R.id.tick_btn, done ? "\u2713  DONE" : "MARK DONE");
+        v.setTextViewText(R.id.tick_btn, doneToday ? "\u2713  DONE" : "MARK DONE");
         v.setInt(R.id.tick_btn, "setBackgroundResource",
-                done ? R.drawable.bg_tick_done : R.drawable.bg_tick_todo);
-        v.setTextColor(R.id.tick_btn, done ? 0xFF0D1117 : 0xFFE6EDF3);
+                doneToday ? R.drawable.bg_tick_done : R.drawable.bg_tick_todo);
+        v.setTextColor(R.id.tick_btn, doneToday ? 0xFF0D1117 : 0xFFE6EDF3);
 
-        // Dim the flame when today isn't done yet.
-        v.setTextColor(R.id.streak_count, done ? 0xFFFF8A3D : 0xFF8B949E);
+        // Last 14 days, ending with today on the right.
+        LocalDate today = LocalDate.now();
+        for (int i = 0; i < DOT_IDS.length; i++) {
+            LocalDate day = today.minusDays(DOT_IDS.length - 1 - i);
+            int drawable;
+            if (Streak.isDone(ctx, day)) {
+                drawable = R.drawable.dot_done;
+            } else if (day.equals(today)) {
+                drawable = R.drawable.dot_today;
+            } else {
+                drawable = R.drawable.dot_empty;
+            }
+            v.setInt(DOT_IDS[i], "setBackgroundResource", drawable);
+        }
 
         Intent tick = new Intent(ctx, StreakWidget.class).setAction(ACTION_TICK);
         v.setOnClickPendingIntent(R.id.tick_btn, PendingIntent.getBroadcast(
@@ -77,6 +96,12 @@ public class StreakWidget extends AppWidgetProvider {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         v.setOnClickPendingIntent(R.id.lc_btn, PendingIntent.getActivity(
                 ctx, 1, leetcode,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+
+        // Tapping the streak number or the dots opens the full calendar.
+        Intent open = new Intent(ctx, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        v.setOnClickPendingIntent(R.id.streak_count, PendingIntent.getActivity(
+                ctx, 2, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
 
         mgr.updateAppWidget(widgetId, v);

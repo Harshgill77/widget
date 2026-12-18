@@ -2,6 +2,13 @@
 <resources>
     <string name="app_name">DSA Streak</string>
     <string name="widget_desc">Track your daily DSA streak and jump to LeetCode.</string>
-    <string name="how_to">Long-press your home screen, tap Widgets, find DSA Streak and drop the 2x2 widget where you want it. Tap MARK DONE once a day. Tap it again the same day to undo.</string>
+    <string name="how_to">Tap any day to mark it done, tap again to clear it. The widget shows your last 14 days.</string>
     <string name="flame">🔥</string>
+    <string name="day_streak">DAY\nSTREAK</string>
+    <string name="day_streak_inline">DAY\nSTREAK</string>
+    <string name="mark_done">MARK DONE</string>
+    <string name="leetcode">LeetCode</string>
+    <string name="longest">Longest streak</string>
+    <string name="total_days">Total days</string>
+    <string name="reset">Reset everything</string>
 </resources>
